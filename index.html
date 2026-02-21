@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Random Notifications</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: linear-gradient(135deg, #1b53a7, #0a2b57);
+      font-family: Arial, sans-serif;
+      overflow: hidden;
+    }
+
+    .cover {
+      text-align: center;
+      color: white;
+    }
+
+    .cover h1 {
+      font-size: 40px;
+      margin-bottom: 30px;
+    }
+
+    .start-btn {
+      padding: 15px 40px;
+      font-size: 20px;
+      font-weight: bold;
+      background: #00ff7f;
+      color: black;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    .start-btn:hover {
+      background: #0f0f0f;
+      color: white;
+      transform: scale(1.05);
+    }
+
+    .notification {
+      position: absolute;
+      width: 240px;
+      height: 160px;
+      background-color: #FFB6C1;
+      color: black;
+      font-size: 16px;
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      box-sizing: border-box;
+      z-index: 2;
+      border: 4px solid #ffffff;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .notification-header {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      width: 100%;
+      padding: 5px;
+      background-color: #ffffff;
+      border-radius: 5px 5px 0 0;
+      font-weight: bold;
+      box-sizing: border-box;
+    }
+
+    .notification-header span {
+      color: black;
+      text-align: center;
+      flex-grow: 1;
+    }
+
+    .notification p {
+      margin: 0;
+      text-align: center;
+      padding: 10px;
+      flex-grow: 1;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100%;
+    }
+
+    .minimize-btn {
+      font-size: 20px;
+      cursor: pointer;
+      padding: 5px;
+      background-color: transparent;
+      border: none;
+      color: black;
+      margin-left: auto;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(0.5); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    /* Overlay mờ nền */
+    .overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      z-index: 9998;
+    }
+
+    /* Popup hỏi chơi FF */
+    .popup {
+      display: none;
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.5);
+      background: white;
+      border-radius: 20px;
+      padding: 30px 40px;
+      text-align: center;
+      z-index: 9999;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.4);
+      animation: none;
+      min-width: 300px;
+    }
+
+    .popup.show {
+      display: block;
+      animation: popupIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    @keyframes popupIn {
+      from { transform: translate(-50%, -50%) scale(0.5); opacity: 0; }
+      to   { transform: translate(-50%, -50%) scale(1);   opacity: 1; }
+    }
+
+    .popup h2 {
+      font-size: 24px;
+      margin-bottom: 10px;
+      color: #c0006a;
+    }
+
+    .popup p {
+      font-size: 16px;
+      color: #444;
+      margin-bottom: 25px;
+    }
+
+    .popup-btns {
+      display: flex;
+      gap: 15px;
+      justify-content: center;
+    }
+
+    .btn-yes {
+      padding: 12px 28px;
+      font-size: 18px;
+      font-weight: bold;
+      background: #00c96e;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .btn-yes:hover { background: #009e55; transform: scale(1.05); }
+
+    .btn-no {
+      padding: 12px 28px;
+      font-size: 18px;
+      font-weight: bold;
+      background: #ff4d6d;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .btn-no:hover { background: #e0002d; transform: scale(1.05); }
+
+    /* Thông báo kết quả nhỏ */
+    .result-msg {
+      display: none;
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: #fff0f5;
+      border: 3px solid #FFB6C1;
+      border-radius: 16px;
+      padding: 30px 40px;
+      font-size: 22px;
+      font-weight: bold;
+      color: #c0006a;
+      z-index: 9999;
+      text-align: center;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+      animation: popupIn 0.4s ease forwards;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Trang bìa -->
+  <div class="cover" id="cover">
+    <h1>✨ bấm vô đây ní ✨</h1>
+    <button class="start-btn" onclick="startExperience()">Bấm để bắt đầu</button>
+  </div>
+
+  <!-- Nhạc -->
+  <audio id="audio" src="nhac.mp3"></audio>
+
+  <!-- Overlay -->
+  <div class="overlay" id="overlay"></div>
+
+  <!-- Popup hỏi chơi FF -->
+  <div class="popup" id="popup">
+    <h2>🎮 Ní ơi!</h2>
+    <p>Có chơi FF không? ❤️🔥</p>
+    <div class="popup-btns">
+      <button class="btn-yes" onclick="answerYes()">Có 😍</button>
+      <button class="btn-no" onclick="answerNo()">Không 😭</button>
+    </div>
+  </div>
+
+  <!-- Thông báo kết quả -->
+  <div class="result-msg" id="resultMsg"></div>
+
+  <script>
+    const messages = [
+      " zô phi phai 🥰 ",
+      " vô phi phai lẹ lên 🙏 ",
+      " vô ff ❤️ ",
+      " zô zô phi phai lẹ lên😭 "
+    ];
+
+    const notificationCount = 50;
+
+    function generateRandomNotifications() {
+      let createdCount = 0;
+
+      for (let i = 0; i < notificationCount; i++) {
+        setTimeout(() => {
+          const notification = document.createElement('div');
+          notification.className = 'notification';
+
+          const randomMessage = messages[Math.floor(Math.random() * messages.length)];
+          notification.innerHTML = `
+            <div class="notification-header">
+              <button class="minimize-btn" onclick="minimizeNotification(this)">–</button>
+              <span> ní ơi </span>
+            </div>
+            <p>${randomMessage}</p>
+          `;
+
+          const x = Math.random() * (window.innerWidth - 240);
+          const y = Math.random() * (window.innerHeight - 160);
+          notification.style.left = `${x}px`;
+          notification.style.top = `${y}px`;
+
+          document.body.appendChild(notification);
+          createdCount++;
+
+          // Khi đủ thông báo thì hiện popup
+          if (createdCount === notificationCount) {
+            setTimeout(() => {
+              document.getElementById('overlay').style.display = 'block';
+              document.getElementById('popup').classList.add('show');
+            }, 300);
+          }
+        }, i * 200);
+      }
+    }
+
+    function minimizeNotification(button) {
+      button.closest('.notification').remove();
+    }
+
+    function startExperience() {
+      document.getElementById("cover").style.display = "none";
+      document.getElementById("audio").play();
+      generateRandomNotifications();
+    }
+
+    async function sendToFormspree(answer) {
+      try {
+        await fetch('https://formspree.io/f/xrepvazp', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            answer: answer,
+            time: new Date().toLocaleString('vi-VN')
+          })
+        });
+      } catch (e) {
+        console.log('Gửi lỗi:', e);
+      }
+    }
+
+    function answerYes() {
+      document.getElementById('popup').style.display = 'none';
+      document.getElementById('overlay').style.display = 'none';
+      const msg = document.getElementById('resultMsg');
+      msg.innerHTML = '🎉 Yayyyy!!! Zô FF liền điiiii! ❤️🔥';
+      msg.style.display = 'block';
+      sendToFormspree('✅ CÓ - Ní đồng ý chơi FF rồi! 🎮❤️');
+    }
+
+    function answerNo() {
+      document.getElementById('popup').style.display = 'none';
+      document.getElementById('overlay').style.display = 'none';
+      const msg = document.getElementById('resultMsg');
+      msg.innerHTML = '😭 Ní ác lắm!!! Zô đi mà!!! 🥺🙏';
+      msg.style.display = 'block';
+      sendToFormspree('❌ KHÔNG - Ní không chịu chơi FF 😭🥺');
+    }
+  </script>
+</body>
+</html>
